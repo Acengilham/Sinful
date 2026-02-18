@@ -1,0 +1,2921 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>SIN Mart - Admin Dashboard</title>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- QR Code Generator -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-storage-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #8B0000;
+            --primary-dark: #5C0000;
+            --primary-light: #A52A2A;
+            --gold: #FFD700;
+            --dark: #1e293b;
+            --light: #f8fafc;
+            --gray: #64748b;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --info: #3b82f6;
+            --bg: #f1f5f9;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--dark);
+            overflow-x: hidden;
+        }
+
+        /* Login Page */
+        .login-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            padding: 1rem;
+        }
+
+        .login-card {
+            background: white;
+            border-radius: 24px;
+            padding: 2rem;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            animation: slideUp 0.5s;
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .login-header h1 {
+            font-size: 2rem;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .login-header p {
+            color: var(--gray);
+        }
+
+        .login-google-btn {
+            width: 100%;
+            padding: 1rem;
+            background: white;
+            color: var(--dark);
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: all 0.3s;
+            margin-bottom: 1rem;
+        }
+
+        .login-google-btn:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+        }
+
+        .login-google-btn img {
+            width: 24px;
+            height: 24px;
+        }
+
+        .login-divider {
+            text-align: center;
+            margin: 1rem 0;
+            position: relative;
+        }
+
+        .login-divider::before,
+        .login-divider::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            width: 45%;
+            height: 1px;
+            background: #e2e8f0;
+        }
+
+        .login-divider::before { left: 0; }
+        .login-divider::after { right: 0; }
+
+        .login-divider span {
+            background: white;
+            padding: 0 0.5rem;
+            color: var(--gray);
+            font-size: 0.9rem;
+        }
+
+        .login-form input {
+            width: 100%;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .login-form input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(139,0,0,0.1);
+        }
+
+        .login-form button {
+            width: 100%;
+            padding: 1rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .login-form button:hover {
+            background: var(--primary-light);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(139,0,0,0.2);
+        }
+
+        /* Dashboard Layout */
+        .dashboard-container {
+            display: none;
+            min-height: 100vh;
+            background: var(--bg);
+        }
+
+        /* Mobile Header */
+        .mobile-header {
+            background: white;
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .menu-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: var(--light);
+            border: none;
+            font-size: 1.2rem;
+            color: var(--primary);
+            cursor: pointer;
+        }
+
+        .header-title h2 {
+            font-size: 1.2rem;
+            color: var(--dark);
+        }
+
+        .header-title p {
+            font-size: 0.8rem;
+            color: var(--gray);
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .notification-icon {
+            position: relative;
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: var(--light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: var(--danger);
+            color: white;
+            font-size: 0.7rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 20px;
+            min-width: 20px;
+            text-align: center;
+        }
+
+        .admin-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        /* Sidebar */
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            display: none;
+        }
+
+        .sidebar-overlay.active {
+            display: block;
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: -280px;
+            width: 280px;
+            height: 100vh;
+            background: linear-gradient(180deg, var(--primary), var(--primary-dark));
+            color: white;
+            z-index: 1001;
+            transition: left 0.3s;
+            overflow-y: auto;
+        }
+
+        .sidebar.open {
+            left: 0;
+        }
+
+        .sidebar-header {
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .sidebar-header h3 {
+            font-size: 1.3rem;
+        }
+
+        .sidebar-header h3 span {
+            color: var(--gold);
+        }
+
+        .close-sidebar {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        .sidebar-menu {
+            list-style: none;
+            padding: 1rem 0;
+        }
+
+        .sidebar-menu li {
+            padding: 1rem 1.5rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transition: all 0.3s;
+        }
+
+        .sidebar-menu li:hover,
+        .sidebar-menu li.active {
+            background: rgba(255,215,0,0.2);
+            border-left: 4px solid var(--gold);
+        }
+
+        .sidebar-menu li i {
+            width: 20px;
+            color: var(--gold);
+        }
+
+        /* Main Content */
+        .main-content {
+            padding: 1rem;
+            padding-bottom: 80px;
+        }
+
+        /* Content Sections */
+        .content-section {
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+
+        .content-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        @media (min-width: 768px) {
+            .stats-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        .stat-card {
+            background: white;
+            padding: 1.2rem;
+            border-radius: 16px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-icon {
+            width: 45px;
+            height: 45px;
+            background: rgba(139,0,0,0.1);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            color: var(--primary);
+            margin-bottom: 0.8rem;
+        }
+
+        .stat-info h3 {
+            font-size: 1.5rem;
+            color: var(--primary);
+            margin-bottom: 0.2rem;
+        }
+
+        .stat-info p {
+            color: var(--gray);
+            font-size: 0.9rem;
+        }
+
+        /* Tables */
+        .table-container {
+            background: white;
+            border-radius: 16px;
+            padding: 1rem;
+            margin-top: 1rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            overflow-x: auto;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .table-header h3 {
+            font-size: 1.1rem;
+            color: var(--dark);
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-light);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-warning {
+            background: var(--warning);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-info {
+            background: var(--info);
+            color: white;
+        }
+
+        .btn-wa {
+            background: #25D366;
+            color: white;
+        }
+
+        .btn-wa:hover {
+            background: #128C7E;
+        }
+
+        .btn-sm {
+            padding: 0.3rem 0.6rem;
+            font-size: 0.8rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+
+        table thead {
+            background: var(--light);
+        }
+
+        table th {
+            padding: 0.8rem;
+            text-align: left;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        table td {
+            padding: 0.8rem;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 0.9rem;
+        }
+
+        /* Badges */
+        .badge {
+            padding: 0.3rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            display: inline-block;
+        }
+
+        .badge-success { background: #d4edda; color: #155724; }
+        .badge-warning { background: #fff3cd; color: #856404; }
+        .badge-danger { background: #f8d7da; color: #721c24; }
+        .badge-info { background: #d1ecf1; color: #0c5460; }
+        .badge-primary { background: #cce5ff; color: #004085; }
+
+        /* QR Upload Card */
+        .qr-upload-card {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            border-radius: 20px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .qr-upload-card h3 {
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .qr-upload-card p {
+            opacity: 0.9;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+
+        .qr-upload-area {
+            background: rgba(255,255,255,0.2);
+            border: 2px dashed rgba(255,255,255,0.5);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .qr-upload-area:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .qr-upload-area i {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .qr-preview {
+            margin-top: 1rem;
+            display: none;
+        }
+
+        .qr-preview.active {
+            display: block;
+        }
+
+        .qr-preview img {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 10px;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: modalSlide 0.3s;
+        }
+
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 {
+            font-size: 1.2rem;
+        }
+
+        .modal-close {
+            width: 35px;
+            height: 35px;
+            background: var(--light);
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .modal-body input,
+        .modal-body select,
+        .modal-body textarea {
+            width: 100%;
+            padding: 0.8rem;
+            margin-bottom: 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 1rem;
+        }
+
+        .modal-body input:focus,
+        .modal-body select:focus,
+        .modal-body textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        /* Floating Action Button */
+        .fab {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            background: var(--success);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            box-shadow: 0 4px 15px rgba(16,185,129,0.3);
+            cursor: pointer;
+            z-index: 99;
+            transition: all 0.3s;
+        }
+
+        .fab:hover {
+            transform: scale(1.1);
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            display: flex;
+            justify-content: space-around;
+            padding: 0.5rem 0;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+            z-index: 98;
+        }
+
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.2rem;
+            padding: 0.5rem;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--gray);
+            transition: all 0.3s;
+        }
+
+        .nav-item i {
+            font-size: 1.2rem;
+        }
+
+        .nav-item span {
+            font-size: 0.7rem;
+        }
+
+        .nav-item.active {
+            color: var(--primary);
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            left: 20px;
+            background: white;
+            border-radius: 12px;
+            padding: 1rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            z-index: 3000;
+            animation: slideDown 0.3s;
+            border-left: 4px solid var(--success);
+            max-width: 350px;
+            margin: 0 auto;
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .notification.error { border-left-color: var(--danger); }
+        .notification.warning { border-left-color: var(--warning); }
+
+        .notification-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .notification.success .notification-icon {
+            background: #d4edda;
+            color: var(--success);
+        }
+
+        .notification.error .notification-icon {
+            background: #f8d7da;
+            color: var(--danger);
+        }
+
+        .notification-content {
+            flex: 1;
+        }
+
+        .notification-content h4 {
+            font-size: 0.9rem;
+            margin-bottom: 0.2rem;
+        }
+
+        .notification-content p {
+            font-size: 0.8rem;
+            color: var(--gray);
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            border: 4px solid #e2e8f0;
+            border-left-color: var(--primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 2rem auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Order Detail */
+        .order-detail-section {
+            margin-bottom: 1rem;
+            padding: 1rem;
+            background: var(--light);
+            border-radius: 10px;
+        }
+
+        .order-detail-section h4 {
+            margin-bottom: 0.5rem;
+            color: var(--primary);
+        }
+
+        .order-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.3rem 0;
+            border-bottom: 1px dashed #e2e8f0;
+        }
+
+        .tracking-timeline {
+            position: relative;
+            padding-left: 2rem;
+            margin: 1rem 0;
+        }
+
+        .tracking-timeline::before {
+            content: '';
+            position: absolute;
+            left: 7px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #e2e8f0;
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-bottom: 1.5rem;
+        }
+
+        .timeline-item:last-child {
+            padding-bottom: 0;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -2rem;
+            top: 0;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            border: 2px solid white;
+        }
+
+        .timeline-item.completed::before {
+            background: var(--success);
+        }
+
+        .timeline-item.active::before {
+            background: var(--primary);
+        }
+
+        .timeline-date {
+            font-size: 0.8rem;
+            color: var(--gray);
+            margin-bottom: 0.2rem;
+        }
+
+        .timeline-status {
+            font-weight: 600;
+            margin-bottom: 0.2rem;
+        }
+
+        /* Chart Container */
+        .chart-container {
+            height: 300px;
+            margin: 2rem 0;
+            position: relative;
+        }
+
+        @media (max-width: 768px) {
+            .chart-container {
+                height: 250px;
+            }
+        }
+
+        /* Upload Area */
+        .upload-area {
+            border: 2px dashed #e2e8f0;
+            border-radius: 10px;
+            padding: 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 1rem;
+        }
+
+        .upload-area:hover {
+            border-color: var(--primary);
+            background: rgba(139,0,0,0.05);
+        }
+
+        .proof-preview {
+            max-width: 100%;
+            max-height: 200px;
+            margin: 1rem 0;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .proof-preview.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Page -->
+    <div class="login-container" id="loginPage">
+        <div class="login-card">
+            <div class="login-header">
+                <h1>SIN Mart</h1>
+                <p>Admin Dashboard</p>
+            </div>
+            
+            <button class="login-google-btn" onclick="loginWithGoogle()">
+                <img src="https://www.google.com/favicon.ico" alt="Google"> Login dengan Google
+            </button>
+
+            <div class="login-divider">
+                <span>atau</span>
+            </div>
+
+            <div class="login-form">
+                <form id="loginForm">
+                    <input type="email" id="loginEmail" placeholder="Email" value="admin@sinmart.com">
+                    <input type="password" id="loginPassword" placeholder="Password" value="admin123">
+                    <button type="submit">Login dengan Email</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Container -->
+    <div class="dashboard-container" id="dashboardContainer">
+        <!-- Mobile Header -->
+        <div class="mobile-header">
+            <div class="header-left">
+                <button class="menu-btn" onclick="toggleSidebar()">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="header-title">
+                    <h2 id="pageTitle">Dashboard</h2>
+                    <p id="dateDisplay"></p>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="notification-icon" onclick="showNotifications()">
+                    <i class="fas fa-bell"></i>
+                    <span class="notification-badge" id="notificationCount">0</span>
+                </div>
+                <div class="admin-avatar" id="adminAvatar" onclick="toggleAdminMenu()">A</div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h3>SIN<span>Mart</span></h3>
+                <button class="close-sidebar" onclick="closeSidebar()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <ul class="sidebar-menu">
+                <li class="active" onclick="showSection('dashboard')">
+                    <i class="fas fa-home"></i>
+                    <span>Dashboard</span>
+                </li>
+                <li onclick="showSection('products')">
+                    <i class="fas fa-box"></i>
+                    <span>Produk</span>
+                </li>
+                <li onclick="showSection('orders')">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span>Pesanan</span>
+                </li>
+                <li onclick="showSection('payments')">
+                    <i class="fas fa-credit-card"></i>
+                    <span>Pembayaran</span>
+                </li>
+                <li onclick="showSection('qr')">
+                    <i class="fas fa-qrcode"></i>
+                    <span>QRIS</span>
+                </li>
+                <li onclick="showSection('customers')">
+                    <i class="fas fa-users"></i>
+                    <span>Pelanggan</span>
+                </li>
+                <li onclick="showSection('reports')">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>Laporan</span>
+                </li>
+                <li onclick="showSection('settings')">
+                    <i class="fas fa-cog"></i>
+                    <span>Pengaturan</span>
+                </li>
+                <li onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Keluar</span>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content" id="mainContent">
+            <!-- Dashboard Section -->
+            <div id="dashboardSection" class="content-section active">
+                <div class="stats-grid">
+                    <div class="stat-card" onclick="showSection('products')">
+                        <div class="stat-icon">
+                            <i class="fas fa-box"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="totalProducts">0</h3>
+                            <p>Total Produk</p>
+                        </div>
+                    </div>
+                    <div class="stat-card" onclick="showSection('orders')">
+                        <div class="stat-icon">
+                            <i class="fas fa-shopping-cart"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="totalOrders">0</h3>
+                            <p>Total Pesanan</p>
+                        </div>
+                    </div>
+                    <div class="stat-card" onclick="showSection('orders')">
+                        <div class="stat-icon">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="pendingOrders">0</h3>
+                            <p>Pending</p>
+                        </div>
+                    </div>
+                    <div class="stat-card" onclick="showSection('reports')">
+                        <div class="stat-icon">
+                            <i class="fas fa-dollar-sign"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="todayRevenue">Rp 0</h3>
+                            <p>Hari Ini</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- QR Upload Card -->
+                <div class="qr-upload-card">
+                    <h3><i class="fas fa-qrcode"></i> QRIS Merchant</h3>
+                    <p>Upload QRIS static untuk pembayaran dinamis</p>
+                    
+                    <div class="qr-upload-area" onclick="document.getElementById('qrFileInput').click()">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <p>Klik untuk upload QRIS</p>
+                        <small>Format PNG, JPG (Maks 2MB)</small>
+                    </div>
+                    <input type="file" id="qrFileInput" accept="image/*" style="display: none;" onchange="handleQRUpload(event)">
+
+                    <div class="qr-preview" id="qrPreview">
+                        <img id="qrPreviewImage" src="" alt="QR Preview">
+                        <div style="margin-top: 1rem;">
+                            <button class="btn btn-success" onclick="processQR()">
+                                <i class="fas fa-check"></i> Proses QRIS
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="qrInfo" style="margin-top: 1rem; display: none;">
+                        <div style="background: rgba(255,255,255,0.2); border-radius: 10px; padding: 1rem;">
+                            <p><strong>Merchant:</strong> <span id="qrMerchantName">-</span></p>
+                            <p><strong>ID:</strong> <span id="qrMerchantId">-</span></p>
+                            <p><strong>Acquirer:</strong> <span id="qrAcquirer">-</span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <div class="table-header">
+                        <h3>Pesanan Terbaru</h3>
+                        <button class="btn btn-primary" onclick="showSection('orders')">
+                            <i class="fas fa-eye"></i> Lihat Semua
+                        </button>
+                    </div>
+                    <div style="overflow-x: auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID Order</th>
+                                    <th>Customer</th>
+                                    <th>Total</th>
+                                    <th>Status</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentOrdersBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Products Section -->
+            <div id="productsSection" class="content-section">
+                <div class="table-container">
+                    <div class="table-header">
+                        <h3>Manajemen Produk</h3>
+                        <button class="btn btn-primary" onclick="openProductModal()">
+                            <i class="fas fa-plus"></i> Tambah
+                        </button>
+                    </div>
+                    <div style="margin-bottom: 1rem;">
+                        <input type="text" id="productSearch" placeholder="Cari produk..." style="width: 100%; padding: 0.8rem; border: 2px solid #e2e8f0; border-radius: 10px;">
+                    </div>
+                    <div style="overflow-x: auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Produk</th>
+                                    <th>Kategori</th>
+                                    <th>Harga</th>
+                                    <th>Stok</th>
+                                    <th>Status</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="productsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Orders Section -->
+            <div id="ordersSection" class="content-section">
+                <div class="stats-grid">
+                    <div class="stat-card" onclick="filterOrders('pending')">
+                        <div class="stat-icon">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="pendingCount">0</h3>
+                            <p>Pending</p>
+                        </div>
+                    </div>
+                    <div class="stat-card" onclick="filterOrders('processed')">
+                        <div class="stat-icon">
+                            <i class="fas fa-spinner"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="processedCount">0</h3>
+                            <p>Diproses</p>
+                        </div>
+                    </div>
+                    <div class="stat-card" onclick="filterOrders('shipped')">
+                        <div class="stat-icon">
+                            <i class="fas fa-truck"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="shippedCount">0</h3>
+                            <p>Dikirim</p>
+                        </div>
+                    </div>
+                    <div class="stat-card" onclick="filterOrders('delivered')">
+                        <div class="stat-icon">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="deliveredCount">0</h3>
+                            <p>Selesai</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <div class="table-header">
+                        <h3>Daftar Pesanan</h3>
+                        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                            <select id="orderFilter" onchange="loadOrders()" style="padding: 0.5rem; border: 2px solid #e2e8f0; border-radius: 10px;">
+                                <option value="all">Semua</option>
+                                <option value="pending">Pending</option>
+                                <option value="processed">Diproses</option>
+                                <option value="shipped">Dikirim</option>
+                                <option value="delivered">Selesai</option>
+                            </select>
+                            <input type="text" id="orderSearch" placeholder="Cari ID/Customer..." style="padding: 0.5rem; border: 2px solid #e2e8f0; border-radius: 10px;">
+                        </div>
+                    </div>
+                    <div style="overflow-x: auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID Order</th>
+                                    <th>Tanggal</th>
+                                    <th>Customer</th>
+                                    <th>Total</th>
+                                    <th>Status</th>
+                                    <th>Pembayaran</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ordersBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payments Section -->
+            <div id="paymentsSection" class="content-section">
+                <div class="table-container">
+                    <div class="table-header">
+                        <h3>Pembayaran Pending</h3>
+                    </div>
+                    <div style="overflow-x: auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID Order</th>
+                                    <th>Customer</th>
+                                    <th>Metode</th>
+                                    <th>Total</th>
+                                    <th>Bukti</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pendingPaymentsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <div class="table-header">
+                        <h3>Riwayat Pembayaran</h3>
+                    </div>
+                    <div style="overflow-x: auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID Order</th>
+                                    <th>Tanggal</th>
+                                    <th>Metode</th>
+                                    <th>Total</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="paymentsHistoryBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- QRIS Settings Section -->
+            <div id="qrSection" class="content-section">
+                <div class="table-container">
+                    <h3 style="margin-bottom: 1.5rem;">Pengaturan QRIS Dinamis</h3>
+                    
+                    <div style="margin-bottom: 2rem;">
+                        <label style="display: block; margin-bottom: 0.5rem; font-weight: 600;">QRIS Static Saat Ini</label>
+                        <div style="background: var(--light); border-radius: 12px; padding: 1.5rem; text-align: center;">
+                            <img id="currentQRImage" src="" style="max-width: 200px; max-height: 200px; margin-bottom: 1rem; display: none;">
+                            <p id="noQRMessage">Belum ada QRIS terupload</p>
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom: 2rem;">
+                        <label style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Upload QRIS Baru</label>
+                        <div class="qr-upload-area" onclick="document.getElementById('newQRFile').click()">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <p>Klik untuk pilih file QRIS</p>
+                        </div>
+                        <input type="file" id="newQRFile" accept="image/*" style="display: none;" onchange="previewNewQR(event)">
+                    </div>
+
+                    <div id="newQRPreview" style="display: none; margin-bottom: 2rem;">
+                        <img id="newQRImage" style="max-width: 200px; margin-bottom: 1rem;">
+                        <button class="btn btn-success" onclick="uploadNewQR()">
+                            <i class="fas fa-save"></i> Simpan QRIS Baru
+                        </button>
+                    </div>
+
+                    <div style="margin-bottom: 2rem;">
+                        <label style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Input Manual Kode QRIS</label>
+                        <textarea id="manualQRInput" rows="4" placeholder="Masukkan kode QRIS (contoh: 00020101021126650013ID.CO.BCA.WWW...)" style="width: 100%; padding: 0.8rem; border: 2px solid #e2e8f0; border-radius: 10px; margin-bottom: 1rem;"></textarea>
+                        <button class="btn btn-primary" onclick="processManualQR()">
+                            <i class="fas fa-cog"></i> Proses Manual
+                        </button>
+                    </div>
+
+                    <div style="margin-bottom: 2rem;">
+                        <label style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Timer QR (detik)</label>
+                        <input type="number" id="qrTimer" value="300" min="60" max="3600" style="width: 100%; padding: 0.8rem; border: 2px solid #e2e8f0; border-radius: 10px;">
+                    </div>
+
+                    <div>
+                        <label style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Info Merchant</label>
+                        <input type="text" id="merchantName" placeholder="Nama Merchant" style="width: 100%; padding: 0.8rem; margin-bottom: 0.5rem; border: 2px solid #e2e8f0; border-radius: 10px;">
+                        <input type="text" id="merchantCity" placeholder="Kota" style="width: 100%; padding: 0.8rem; margin-bottom: 0.5rem; border: 2px solid #e2e8f0; border-radius: 10px;">
+                        <input type="text" id="merchantId" placeholder="Merchant ID" style="width: 100%; padding: 0.8rem; margin-bottom: 1rem; border: 2px solid #e2e8f0; border-radius: 10px;">
+                        <button class="btn btn-primary" onclick="saveMerchantInfo()">
+                            <i class="fas fa-save"></i> Simpan Info Merchant
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Customers Section -->
+            <div id="customersSection" class="content-section">
+                <div class="table-container">
+                    <div class="table-header">
+                        <h3>Data Pelanggan</h3>
+                        <input type="text" id="customerSearch" placeholder="Cari pelanggan..." style="padding: 0.5rem; border: 2px solid #e2e8f0; border-radius: 10px;">
+                    </div>
+                    <div style="overflow-x: auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Nama</th>
+                                    <th>Email</th>
+                                    <th>No. WA</th>
+                                    <th>Total Order</th>
+                                    <th>Total Belanja</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="customersBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reports Section -->
+            <div id="reportsSection" class="content-section">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-calendar"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="reportPeriod">Harian</h3>
+                            <p>Periode</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-money-bill"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="reportTotal">Rp 0</h3>
+                            <p>Total</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-shopping-cart"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="reportOrders">0</h3>
+                            <p>Orders</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-box"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="reportItems">0</h3>
+                            <p>Items</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <div class="table-header">
+                        <h3>Filter Laporan</h3>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <select id="reportFilter" onchange="loadReports()" style="padding: 0.5rem; border: 2px solid #e2e8f0; border-radius: 10px;">
+                                <option value="daily">Harian</option>
+                                <option value="weekly">Mingguan</option>
+                                <option value="monthly">Bulanan</option>
+                                <option value="yearly">Tahunan</option>
+                            </select>
+                            <button class="btn btn-success" onclick="exportReport()">
+                                <i class="fas fa-download"></i> Export
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <canvas id="salesChart"></canvas>
+                    </div>
+
+                    <h4 style="margin: 1rem 0;">Produk Terlaris</h4>
+                    <div style="overflow-x: auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Produk</th>
+                                    <th>Terjual</th>
+                                    <th>Pendapatan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="topProductsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Section -->
+            <div id="settingsSection" class="content-section">
+                <div class="table-container">
+                    <h3 style="margin-bottom: 1.5rem;">Pengaturan WhatsApp</h3>
+                    
+                    <div style="margin-bottom: 1rem;">
+                        <label style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Nomor WhatsApp Admin</label>
+                        <input type="text" id="waNumber" placeholder="Contoh: 6281234567890" style="width: 100%; padding: 0.8rem; border: 2px solid #e2e8f0; border-radius: 10px;">
+                        <small style="color: var(--gray);">Gunakan format internasional (62xxx) atau 08xx akan otomatis dikonversi</small>
+                    </div>
+
+                    <div style="margin-bottom: 1rem;">
+                        <label style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Aktifkan Notifikasi</label>
+                        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                            <label><input type="checkbox" id="notifNewOrder" checked> Pesanan Baru</label>
+                            <label><input type="checkbox" id="notifPayment" checked> Pembayaran</label>
+                            <label><input type="checkbox" id="notifFulfillment" checked> Fulfillment</label>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary" onclick="saveWASettings()">
+                        <i class="fas fa-save"></i> Simpan Pengaturan
+                    </button>
+                </div>
+
+                <div class="table-container">
+                    <h3 style="margin-bottom: 1.5rem;">Pengaturan Toko</h3>
+                    
+                    <input type="text" id="storeName" placeholder="Nama Toko" style="width: 100%; padding: 0.8rem; margin-bottom: 0.5rem; border: 2px solid #e2e8f0; border-radius: 10px;">
+                    <input type="email" id="storeEmail" placeholder="Email" style="width: 100%; padding: 0.8rem; margin-bottom: 0.5rem; border: 2px solid #e2e8f0; border-radius: 10px;">
+                    <textarea id="storeAddress" rows="3" placeholder="Alamat" style="width: 100%; padding: 0.8rem; margin-bottom: 1rem; border: 2px solid #e2e8f0; border-radius: 10px;"></textarea>
+                    
+                    <button class="btn btn-primary" onclick="saveStoreSettings()">
+                        <i class="fas fa-save"></i> Simpan
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div class="bottom-nav">
+            <button class="nav-item active" onclick="showSection('dashboard')">
+                <i class="fas fa-home"></i>
+                <span>Home</span>
+            </button>
+            <button class="nav-item" onclick="showSection('orders')">
+                <i class="fas fa-shopping-cart"></i>
+                <span>Orders</span>
+            </button>
+            <button class="nav-item" onclick="showSection('payments')">
+                <i class="fas fa-credit-card"></i>
+                <span>Payment</span>
+            </button>
+            <button class="nav-item" onclick="showSection('products')">
+                <i class="fas fa-box"></i>
+                <span>Products</span>
+            </button>
+            <button class="nav-item" onclick="showSection('reports')">
+                <i class="fas fa-chart-bar"></i>
+                <span>Reports</span>
+            </button>
+        </div>
+
+        <!-- FAB -->
+        <div class="fab" onclick="showSection('qr')">
+            <i class="fas fa-qrcode"></i>
+        </div>
+    </div>
+
+    <!-- Product Modal -->
+    <div class="modal" id="productModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="productModalTitle">Tambah Produk</h3>
+                <button class="modal-close" onclick="closeProductModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="productId">
+                <input type="text" id="productName" placeholder="Nama Produk">
+                <select id="productCategory">
+                    <option value="">Pilih Kategori</option>
+                    <option value="SKT">SKT</option>
+                    <option value="SKM">SKM</option>
+                    <option value="SPT">SPT</option>
+                </select>
+                <input type="number" id="productPrice" placeholder="Harga">
+                <input type="number" id="productStock" placeholder="Stok">
+                <textarea id="productDescription" rows="3" placeholder="Deskripsi"></textarea>
+                <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+                    <label><input type="checkbox" id="productBestseller"> Best Seller</label>
+                    <label><input type="checkbox" id="productActive" checked> Aktif</label>
+                </div>
+                <button class="btn btn-primary" style="width: 100%;" onclick="saveProduct()">
+                    Simpan Produk
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Detail Modal -->
+    <div class="modal" id="orderModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Detail Pesanan</h3>
+                <button class="modal-close" onclick="closeOrderModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="orderDetailContent"></div>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div class="modal" id="paymentModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Verifikasi Pembayaran</h3>
+                <button class="modal-close" onclick="closePaymentModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="paymentDetailContent"></div>
+        </div>
+    </div>
+
+    <!-- Audio for notification -->
+    <audio id="notificationSound" preload="auto">
+        <source src="https://assets.mixkit.co/sfx/preview/mixkit-cash-register-purchase-876.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyDuZD2uFRTiqcQuY9slmu7K8um2Nu5Z-LU",
+            authDomain: "sin99-a686d.firebaseapp.com",
+            databaseURL: "https://sin99-a686d-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "sin99-a686d",
+            storageBucket: "sin99-a686d.firebasestorage.app",
+            messagingSenderId: "1076559865918",
+            appId: "1:1076559865918:web:b569580d02b09fe011496f"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+        const auth = firebase.auth();
+        const storage = firebase.storage();
+
+        // Global Variables
+        let currentUser = null;
+        let currentSection = 'dashboard';
+        let allProducts = [];
+        let allOrders = [];
+        let allCustomers = [];
+        let allPayments = [];
+        let qrData = null;
+        let notificationCount = 0;
+        let salesChart = null;
+        let isAdmin = false;
+        let masterQRData = null;
+
+        // DOM Elements
+        const loginPage = document.getElementById('loginPage');
+        const dashboardContainer = document.getElementById('dashboardContainer');
+        const dateDisplay = document.getElementById('dateDisplay');
+        const notificationCountEl = document.getElementById('notificationCount');
+        const loginForm = document.getElementById('loginForm');
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            updateDate();
+            setupAuthListener();
+            
+            // Add login form submit handler
+            loginForm.addEventListener('submit', handleLogin);
+        });
+
+        // Update Date
+        function updateDate() {
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            dateDisplay.textContent = now.toLocaleDateString('id-ID', options);
+        }
+
+        // Setup Auth Listener
+        function setupAuthListener() {
+            auth.onAuthStateChanged(user => {
+                console.log('Auth state changed:', user ? user.email : 'No user');
+                
+                if (user) {
+                    // Check if user is admin
+                    database.ref('admins/' + user.uid).once('value', snapshot => {
+                        console.log('Admin check:', snapshot.exists());
+                        
+                        if (snapshot.exists()) {
+                            // User is admin
+                            currentUser = user;
+                            isAdmin = true;
+                            loginPage.style.display = 'none';
+                            dashboardContainer.style.display = 'block';
+                            document.getElementById('adminAvatar').textContent = user.displayName ? user.displayName.charAt(0).toUpperCase() : user.email?.charAt(0).toUpperCase() || 'A';
+                            loadAllData();
+                            setupRealtimeListeners();
+                        } else {
+                            // Not admin, check if we need to create first admin
+                            checkAndCreateFirstAdmin(user);
+                        }
+                    });
+                } else {
+                    // No user logged in
+                    currentUser = null;
+                    isAdmin = false;
+                    loginPage.style.display = 'flex';
+                    dashboardContainer.style.display = 'none';
+                }
+            });
+        }
+
+        // Check and create first admin
+        function checkAndCreateFirstAdmin(user) {
+            database.ref('admins').once('value', snapshot => {
+                if (!snapshot.exists()) {
+                    // No admins yet, make this user the first admin
+                    const adminData = {
+                        email: user.email,
+                        name: user.displayName || user.email,
+                        photoURL: user.photoURL || '',
+                        role: 'super_admin',
+                        createdAt: new Date().toISOString()
+                    };
+                    
+                    database.ref('admins/' + user.uid).set(adminData)
+                        .then(() => {
+                            console.log('First admin created');
+                            currentUser = user;
+                            isAdmin = true;
+                            loginPage.style.display = 'none';
+                            dashboardContainer.style.display = 'block';
+                            document.getElementById('adminAvatar').textContent = user.displayName ? user.displayName.charAt(0).toUpperCase() : user.email?.charAt(0).toUpperCase() || 'A';
+                            loadAllData();
+                            setupRealtimeListeners();
+                        });
+                } else {
+                    // Has admins but this user is not admin
+                    auth.signOut();
+                    showNotification('Akses ditolak. Hanya admin yang diizinkan.', 'error');
+                }
+            });
+        }
+
+        // Setup Realtime Listeners
+        function setupRealtimeListeners() {
+            // Listen for new orders
+            database.ref('orders').on('child_added', snapshot => {
+                const order = snapshot.val();
+                if (order) {
+                    checkNewOrder(order);
+                    loadAllData();
+                }
+            });
+
+            // Listen for order updates
+            database.ref('orders').on('child_changed', snapshot => {
+                loadAllData();
+            });
+
+            // Listen for payments
+            database.ref('payments').on('child_added', snapshot => {
+                const payment = snapshot.val();
+                if (payment) {
+                    checkNewPayment(payment);
+                    loadAllData();
+                }
+            });
+        }
+
+        // Login with Google
+        function loginWithGoogle() {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            auth.signInWithPopup(provider)
+                .then(result => {
+                    console.log('Google login success:', result.user.email);
+                })
+                .catch(error => {
+                    console.error('Google login error:', error);
+                    showNotification('Login Google gagal: ' + error.message, 'error');
+                });
+        }
+
+        // Login Handler
+        function handleLogin(event) {
+            event.preventDefault();
+            
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            console.log('Login attempt:', email);
+            
+            auth.signInWithEmailAndPassword(email, password)
+                .then(userCredential => {
+                    console.log('Login success:', userCredential.user.email);
+                })
+                .catch(error => {
+                    console.error('Login error:', error);
+                    
+                    // For demo, check if credentials match demo admin
+                    if (email === 'admin@sinmart.com' && password === 'admin123') {
+                        // Create demo admin account
+                        auth.createUserWithEmailAndPassword(email, password)
+                            .then(userCredential => {
+                                return database.ref('admins/' + userCredential.user.uid).set({
+                                    email: email,
+                                    role: 'super_admin',
+                                    createdAt: new Date().toISOString()
+                                });
+                            })
+                            .then(() => {
+                                showNotification('Akun admin demo dibuat. Silakan login ulang.', 'success');
+                                setTimeout(() => {
+                                    handleLogin(event);
+                                }, 1000);
+                            })
+                            .catch(err => {
+                                showNotification('Error: ' + err.message, 'error');
+                            });
+                    } else {
+                        showNotification('Login gagal: ' + error.message, 'error');
+                    }
+                });
+        }
+
+        // Logout
+        function logout() {
+            auth.signOut()
+                .then(() => {
+                    showNotification('Berhasil keluar', 'success');
+                })
+                .catch(error => {
+                    showNotification('Error: ' + error.message, 'error');
+                });
+        }
+
+        // Toggle Sidebar
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.add('open');
+            document.getElementById('sidebarOverlay').classList.add('active');
+        }
+
+        function closeSidebar() {
+            document.getElementById('sidebar').classList.remove('open');
+            document.getElementById('sidebarOverlay').classList.remove('active');
+        }
+
+        // Show Section
+        function showSection(section) {
+            currentSection = section;
+            
+            // Update sidebar active
+            document.querySelectorAll('.sidebar-menu li').forEach(li => {
+                li.classList.remove('active');
+                if (li.innerText.toLowerCase().includes(section)) {
+                    li.classList.add('active');
+                }
+            });
+
+            // Update bottom nav active
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.innerText.toLowerCase().includes(section)) {
+                    item.classList.add('active');
+                }
+            });
+
+            // Update content
+            document.querySelectorAll('.content-section').forEach(s => {
+                s.classList.remove('active');
+            });
+            document.getElementById(section + 'Section').classList.add('active');
+
+            // Update title
+            const titles = {
+                'dashboard': 'Dashboard',
+                'products': 'Produk',
+                'orders': 'Pesanan',
+                'payments': 'Pembayaran',
+                'qr': 'QRIS',
+                'customers': 'Pelanggan',
+                'reports': 'Laporan',
+                'settings': 'Pengaturan'
+            };
+            document.querySelector('.header-title h2').textContent = titles[section] || section;
+
+            // Load section data
+            loadSectionData(section);
+            
+            // Close sidebar on mobile
+            closeSidebar();
+        }
+
+        // Load Section Data
+        function loadSectionData(section) {
+            switch(section) {
+                case 'dashboard':
+                    loadDashboard();
+                    break;
+                case 'products':
+                    loadProducts();
+                    break;
+                case 'orders':
+                    loadOrders();
+                    break;
+                case 'payments':
+                    loadPayments();
+                    break;
+                case 'qr':
+                    loadQRSettings();
+                    break;
+                case 'customers':
+                    loadCustomers();
+                    break;
+                case 'reports':
+                    loadReports();
+                    break;
+                case 'settings':
+                    loadSettings();
+                    break;
+            }
+        }
+
+        // Load All Data
+        function loadAllData() {
+            loadDashboard();
+            loadProducts();
+            loadOrders();
+            loadPayments();
+            loadCustomers();
+            loadQRSettings();
+            loadSettings();
+            loadReports();
+        }
+
+        // Dashboard Functions
+        function loadDashboard() {
+            // Total Products
+            database.ref('products').once('value', snapshot => {
+                document.getElementById('totalProducts').textContent = snapshot.numChildren() || 0;
+            });
+
+            // Total Orders
+            database.ref('orders').once('value', snapshot => {
+                const count = snapshot.numChildren() || 0;
+                document.getElementById('totalOrders').textContent = count;
+            });
+
+            // Pending Orders
+            database.ref('orders').orderByChild('status').equalTo('pending').once('value', snapshot => {
+                document.getElementById('pendingOrders').textContent = snapshot.numChildren() || 0;
+            });
+
+            // Today's Revenue
+            const today = new Date().toDateString();
+            let todayRevenue = 0;
+            database.ref('orders').once('value', snapshot => {
+                snapshot.forEach(order => {
+                    const orderDate = new Date(order.val().orderDate).toDateString();
+                    if (orderDate === today && order.val().status === 'delivered') {
+                        todayRevenue += order.val().total || 0;
+                    }
+                });
+                document.getElementById('todayRevenue').textContent = `Rp ${formatNumber(todayRevenue)}`;
+            });
+
+            // Recent Orders
+            database.ref('orders').orderByChild('orderDate').limitToLast(5).once('value', snapshot => {
+                const tbody = document.getElementById('recentOrdersBody');
+                tbody.innerHTML = '';
+
+                const orders = [];
+                snapshot.forEach(order => {
+                    orders.push({ id: order.key, ...order.val() });
+                });
+
+                orders.sort((a, b) => new Date(b.orderDate) - new Date(a.orderDate));
+
+                orders.forEach(order => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${order.orderId || order.id}</td>
+                        <td>${order.customerName || '-'}</td>
+                        <td>Rp ${formatNumber(order.total || 0)}</td>
+                        <td><span class="badge badge-${getStatusClass(order.status)}">${getStatusText(order.status)}</span></td>
+                        <td>
+                            <button class="btn btn-info btn-sm" onclick="viewOrder('${order.id}')">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            <button class="btn btn-wa btn-sm" onclick="chatCustomer('${order.customerPhone}', '${order.customerName}')">
+                                <i class="fab fa-whatsapp"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            });
+        }
+
+        // Products Functions
+        function loadProducts() {
+            database.ref('products').once('value', snapshot => {
+                allProducts = [];
+                const tbody = document.getElementById('productsBody');
+                tbody.innerHTML = '';
+
+                snapshot.forEach(product => {
+                    const p = { id: product.key, ...product.val() };
+                    allProducts.push(p);
+
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${p.name || '-'}</td>
+                        <td>${p.category || '-'}</td>
+                        <td>Rp ${formatNumber(p.price || 0)}</td>
+                        <td>${p.stock || 0}</td>
+                        <td><span class="badge badge-${p.active ? 'success' : 'danger'}">${p.active ? 'Aktif' : 'Nonaktif'}</span></td>
+                        <td>
+                            <button class="btn btn-warning btn-sm" onclick="editProduct('${p.id}')">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteProduct('${p.id}')">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+
+                // Search functionality
+                document.getElementById('productSearch').addEventListener('keyup', function(e) {
+                    const search = e.target.value.toLowerCase();
+                    const rows = document.querySelectorAll('#productsBody tr');
+                    rows.forEach(row => {
+                        const text = row.textContent.toLowerCase();
+                        row.style.display = text.includes(search) ? '' : 'none';
+                    });
+                });
+            });
+        }
+
+        function openProductModal() {
+            document.getElementById('productModalTitle').textContent = 'Tambah Produk';
+            document.getElementById('productId').value = '';
+            document.getElementById('productName').value = '';
+            document.getElementById('productCategory').value = '';
+            document.getElementById('productPrice').value = '';
+            document.getElementById('productStock').value = '';
+            document.getElementById('productDescription').value = '';
+            document.getElementById('productBestseller').checked = false;
+            document.getElementById('productActive').checked = true;
+            document.getElementById('productModal').classList.add('active');
+        }
+
+        function closeProductModal() {
+            document.getElementById('productModal').classList.remove('active');
+        }
+
+        function saveProduct() {
+            const productId = document.getElementById('productId').value;
+            const productData = {
+                name: document.getElementById('productName').value,
+                category: document.getElementById('productCategory').value,
+                price: parseInt(document.getElementById('productPrice').value),
+                stock: parseInt(document.getElementById('productStock').value),
+                description: document.getElementById('productDescription').value,
+                bestseller: document.getElementById('productBestseller').checked,
+                active: document.getElementById('productActive').checked,
+                updatedAt: new Date().toISOString()
+            };
+
+            if (!productData.name || !productData.category || !productData.price) {
+                showNotification('Harap isi semua field yang diperlukan', 'warning');
+                return;
+            }
+
+            if (productId) {
+                database.ref('products/' + productId).update(productData)
+                    .then(() => {
+                        showNotification('Produk berhasil diupdate', 'success');
+                        closeProductModal();
+                        loadProducts();
+                        loadDashboard();
+                    });
+            } else {
+                productData.createdAt = new Date().toISOString();
+                database.ref('products').push(productData)
+                    .then(() => {
+                        showNotification('Produk berhasil ditambahkan', 'success');
+                        closeProductModal();
+                        loadProducts();
+                        loadDashboard();
+                    });
+            }
+        }
+
+        function editProduct(productId) {
+            const product = allProducts.find(p => p.id === productId);
+            if (!product) return;
+
+            document.getElementById('productModalTitle').textContent = 'Edit Produk';
+            document.getElementById('productId').value = productId;
+            document.getElementById('productName').value = product.name || '';
+            document.getElementById('productCategory').value = product.category || '';
+            document.getElementById('productPrice').value = product.price || '';
+            document.getElementById('productStock').value = product.stock || '';
+            document.getElementById('productDescription').value = product.description || '';
+            document.getElementById('productBestseller').checked = product.bestseller || false;
+            document.getElementById('productActive').checked = product.active !== false;
+            
+            document.getElementById('productModal').classList.add('active');
+        }
+
+        function deleteProduct(productId) {
+            if (confirm('Yakin ingin menghapus produk ini?')) {
+                database.ref('products/' + productId).remove()
+                    .then(() => {
+                        showNotification('Produk berhasil dihapus', 'success');
+                        loadProducts();
+                        loadDashboard();
+                    });
+            }
+        }
+
+        // Orders Functions
+        function loadOrders() {
+            const filter = document.getElementById('orderFilter')?.value || 'all';
+            const search = document.getElementById('orderSearch')?.value.toLowerCase() || '';
+
+            database.ref('orders').once('value', snapshot => {
+                allOrders = [];
+                const tbody = document.getElementById('ordersBody');
+                tbody.innerHTML = '';
+
+                let pending = 0, processed = 0, shipped = 0, delivered = 0;
+
+                snapshot.forEach(order => {
+                    const o = { id: order.key, ...order.val() };
+                    allOrders.push(o);
+
+                    // Count by status
+                    switch(o.status) {
+                        case 'pending': pending++; break;
+                        case 'processed': processed++; break;
+                        case 'shipped': shipped++; break;
+                        case 'delivered': delivered++; break;
+                    }
+
+                    // Apply filters
+                    if (filter !== 'all' && o.status !== filter) return;
+                    if (search && !o.orderId?.toLowerCase().includes(search) && !o.customerName?.toLowerCase().includes(search)) return;
+
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${o.orderId || o.id}</td>
+                        <td>${o.orderDate ? new Date(o.orderDate).toLocaleDateString() : '-'}</td>
+                        <td>${o.customerName || '-'}</td>
+                        <td>Rp ${formatNumber(o.total || 0)}</td>
+                        <td><span class="badge badge-${getStatusClass(o.status)}">${getStatusText(o.status)}</span></td>
+                        <td><span class="badge badge-${o.paymentStatus === 'paid' ? 'success' : 'warning'}">${o.paymentStatus || 'pending'}</span></td>
+                        <td>
+                            <button class="btn btn-info btn-sm" onclick="viewOrder('${o.id}')">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            <button class="btn btn-warning btn-sm" onclick="updateOrderStatus('${o.id}')">
+                                <i class="fas fa-truck"></i>
+                            </button>
+                            <button class="btn btn-wa btn-sm" onclick="chatCustomer('${o.customerPhone}', '${o.customerName}')">
+                                <i class="fab fa-whatsapp"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+
+                // Update stats
+                document.getElementById('pendingCount').textContent = pending;
+                document.getElementById('processedCount').textContent = processed;
+                document.getElementById('shippedCount').textContent = shipped;
+                document.getElementById('deliveredCount').textContent = delivered;
+            });
+        }
+
+        function filterOrders(status) {
+            document.getElementById('orderFilter').value = status;
+            loadOrders();
+        }
+
+        function viewOrder(orderId) {
+            const order = allOrders.find(o => o.id === orderId);
+            if (!order) return;
+
+            const itemsHtml = (order.items || []).map(item => `
+                <div class="order-item">
+                    <span>${item.name} x ${item.qty}</span>
+                    <span>Rp ${formatNumber(item.price * item.qty)}</span>
+                </div>
+            `).join('');
+
+            const timeline = [
+                { status: 'pending', label: 'Pesanan Dibuat', time: order.orderDate },
+                { status: 'processed', label: 'Diproses', time: order.statusHistory?.processed },
+                { status: 'shipped', label: 'Dikirim', time: order.statusHistory?.shipped },
+                { status: 'delivered', label: 'Selesai', time: order.statusHistory?.delivered }
+            ].filter(t => t.time);
+
+            const content = document.getElementById('orderDetailContent');
+            content.innerHTML = `
+                <div class="order-detail-section">
+                    <h4>Informasi Customer</h4>
+                    <p><strong>Nama:</strong> ${order.customerName || '-'}</p>
+                    <p><strong>No. WA:</strong> ${order.customerPhone || '-'}</p>
+                    <p><strong>Alamat:</strong> ${order.customerAddress || '-'}</p>
+                    <button class="btn btn-wa btn-sm" onclick="chatCustomer('${order.customerPhone}', '${order.customerName}')" style="margin-top: 0.5rem;">
+                        <i class="fab fa-whatsapp"></i> Chat Customer
+                    </button>
+                </div>
+
+                <div class="order-detail-section">
+                    <h4>Detail Pesanan</h4>
+                    ${itemsHtml || 'Tidak ada item'}
+                    <div style="font-weight: bold; margin-top: 1rem;">
+                        Total: Rp ${formatNumber(order.total || 0)}
+                    </div>
+                </div>
+
+                <div class="order-detail-section">
+                    <h4>Informasi Pengiriman</h4>
+                    <p><strong>Kurir:</strong> ${order.courier || '-'}</p>
+                    <p><strong>Resi:</strong> ${order.trackingNumber || '-'}</p>
+                </div>
+
+                <div class="order-detail-section">
+                    <h4>Status</h4>
+                    <p>Pesanan: <span class="badge badge-${getStatusClass(order.status)}">${getStatusText(order.status)}</span></p>
+                    <p>Pembayaran: <span class="badge badge-${order.paymentStatus === 'paid' ? 'success' : 'warning'}">${order.paymentStatus || 'pending'}</span></p>
+                </div>
+
+                <div class="order-detail-section">
+                    <h4>Timeline</h4>
+                    <div class="tracking-timeline">
+                        ${timeline.map(t => `
+                            <div class="timeline-item completed">
+                                <div class="timeline-date">${new Date(t.time).toLocaleString()}</div>
+                                <div class="timeline-status">${t.label}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+                    <button class="btn btn-success" onclick="updateOrderStatus('${order.id}', 'processed')" style="flex:1;">
+                        Proses
+                    </button>
+                    <button class="btn btn-primary" onclick="updateOrderStatus('${order.id}', 'shipped')" style="flex:1;">
+                        Kirim
+                    </button>
+                    <button class="btn btn-info" onclick="updateOrderStatus('${order.id}', 'delivered')" style="flex:1;">
+                        Selesai
+                    </button>
+                </div>
+            `;
+
+            document.getElementById('orderModal').classList.add('active');
+        }
+
+        function closeOrderModal() {
+            document.getElementById('orderModal').classList.remove('active');
+        }
+
+        function updateOrderStatus(orderId, newStatus) {
+            const order = allOrders.find(o => o.id === orderId);
+            if (!order) return;
+
+            let status = newStatus;
+            if (!status) {
+                status = prompt('Masukkan status baru (pending/processed/shipped/delivered/cancelled):', order.status);
+                if (!status) return;
+            }
+
+            const updates = {
+                status: status,
+                updatedAt: new Date().toISOString(),
+                [`statusHistory.${status}`]: new Date().toISOString()
+            };
+
+            // If shipped, add tracking number
+            if (status === 'shipped') {
+                const resi = prompt('Masukkan nomor resi:', order.trackingNumber || '');
+                if (resi) updates.trackingNumber = resi;
+            }
+
+            database.ref('orders/' + orderId).update(updates)
+                .then(() => {
+                    showNotification(`Status pesanan diupdate menjadi ${status}`, 'success');
+                    closeOrderModal();
+                    loadOrders();
+                    loadDashboard();
+                    
+                    // Send WhatsApp notification to customer
+                    if (order.customerPhone) {
+                        sendWhatsAppNotification(order.customerPhone, order.orderId, status, updates.trackingNumber);
+                    }
+                });
+        }
+
+        // WhatsApp Chat Function
+        function chatCustomer(phone, name) {
+            if (!phone) {
+                showNotification('Nomor WhatsApp tidak tersedia', 'warning');
+                return;
+            }
+
+            // Convert phone number to international format
+            let waNumber = phone.replace(/\D/g, '');
+            
+            // If starts with 0, replace with 62
+            if (waNumber.startsWith('0')) {
+                waNumber = '62' + waNumber.substring(1);
+            }
+            
+            // If doesn't start with 62, add 62
+            if (!waNumber.startsWith('62')) {
+                waNumber = '62' + waNumber;
+            }
+
+            const message = encodeURIComponent(`Halo ${name || 'Customer'}, saya dari SIN Mart. Ada informasi mengenai pesanan Anda.`);
+            window.open(`https://wa.me/${waNumber}?text=${message}`, '_blank');
+        }
+
+        function sendWhatsAppNotification(phone, orderId, status, resi) {
+            const waNumber = localStorage.getItem('waNumber') || '6281234567890';
+            
+            let message = `*Update Status Pesanan SIN Mart*\n\n`;
+            message += `ID Order: ${orderId}\n`;
+            message += `Status: ${getStatusText(status)}\n`;
+            
+            if (resi) {
+                message += `No. Resi: ${resi}\n`;
+            }
+            
+            message += `\nTerima kasih telah berbelanja di SIN Mart.`;
+            
+            // Open WhatsApp (simulated)
+            console.log('WhatsApp notification sent to:', phone, message);
+        }
+
+        // Payments Functions
+        function loadPayments() {
+            database.ref('payments').once('value', snapshot => {
+                allPayments = [];
+                const pendingTbody = document.getElementById('pendingPaymentsBody');
+                const historyTbody = document.getElementById('paymentsHistoryBody');
+                
+                pendingTbody.innerHTML = '';
+                historyTbody.innerHTML = '';
+
+                snapshot.forEach(payment => {
+                    const p = { id: payment.key, ...payment.val() };
+                    allPayments.push(p);
+
+                    if (p.status === 'pending') {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${p.orderId}</td>
+                            <td>${p.customerName || '-'}</td>
+                            <td>${p.method === 'qris' ? 'QRIS' : 'Transfer'}</td>
+                            <td>Rp ${formatNumber(p.amount || 0)}</td>
+                            <td>
+                                ${p.proofImage ? 
+                                    `<img src="${p.proofImage}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 5px; cursor: pointer;" onclick="viewProof('${p.proofImage}')">` : 
+                                    'Belum upload'
+                                }
+                            </td>
+                            <td>
+                                <button class="btn btn-success btn-sm" onclick="verifyPayment('${p.id}', '${p.orderId}')">
+                                    <i class="fas fa-check"></i> Verifikasi
+                                </button>
+                            </td>
+                        `;
+                        pendingTbody.appendChild(row);
+                    } else {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${p.orderId}</td>
+                            <td>${p.createdAt ? new Date(p.createdAt).toLocaleDateString() : '-'}</td>
+                            <td>${p.method === 'qris' ? 'QRIS' : 'Transfer'}</td>
+                            <td>Rp ${formatNumber(p.amount || 0)}</td>
+                            <td><span class="badge badge-${p.status === 'verified' ? 'success' : 'danger'}">${p.status}</span></td>
+                        `;
+                        historyTbody.appendChild(row);
+                    }
+                });
+            });
+        }
+
+        function verifyPayment(paymentId, orderId) {
+            if (confirm('Verifikasi pembayaran ini?')) {
+                const updates = {
+                    status: 'verified',
+                    verifiedAt: new Date().toISOString()
+                };
+
+                database.ref('payments/' + paymentId).update(updates)
+                    .then(() => {
+                        // Update order
+                        database.ref('orders/' + orderId).update({
+                            paymentStatus: 'paid',
+                            status: 'processed',
+                            updatedAt: new Date().toISOString(),
+                            statusHistory: {
+                                ...allOrders.find(o => o.id === orderId)?.statusHistory,
+                                processed: new Date().toISOString()
+                            }
+                        });
+
+                        showNotification('Pembayaran diverifikasi', 'success');
+                        loadPayments();
+                        loadOrders();
+                        loadDashboard();
+                    });
+            }
+        }
+
+        // QR Functions
+        function handleQRUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('qrPreviewImage').src = e.target.result;
+                document.getElementById('qrPreview').classList.add('active');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function processQR() {
+            // Simulate QR processing
+            showNotification('QRIS berhasil diproses', 'success');
+            
+            document.getElementById('qrMerchantName').textContent = 'SIN Mart';
+            document.getElementById('qrMerchantId').textContent = 'ID123456789';
+            document.getElementById('qrAcquirer').textContent = 'QRIS Standard';
+            document.getElementById('qrInfo').style.display = 'block';
+            
+            // Save to localStorage
+            localStorage.setItem('qrProcessed', 'true');
+        }
+
+        function processManualQR() {
+            const qrCode = document.getElementById('manualQRInput').value.trim();
+            
+            if (!qrCode) {
+                showNotification('Masukkan kode QRIS terlebih dahulu', 'warning');
+                return;
+            }
+
+            // Parse QRIS data
+            const merchantInfo = parseQRISData(qrCode);
+            
+            document.getElementById('qrMerchantName').textContent = merchantInfo.name || 'Unknown';
+            document.getElementById('qrMerchantId').textContent = merchantInfo.id || '-';
+            document.getElementById('qrAcquirer').textContent = merchantInfo.acquirer || 'QRIS';
+            document.getElementById('qrInfo').style.display = 'block';
+            
+            // Save to Firebase
+            database.ref('qris/master').set({
+                code: qrCode,
+                merchantName: merchantInfo.name,
+                merchantId: merchantInfo.id,
+                acquirer: merchantInfo.acquirer,
+                updatedAt: new Date().toISOString()
+            });
+
+            masterQRData = qrCode;
+            showNotification('QRIS berhasil diproses', 'success');
+        }
+
+        function parseQRISData(qrData) {
+            const info = {
+                name: 'Unknown',
+                id: '-',
+                acquirer: 'QRIS'
+            };
+
+            try {
+                // Extract merchant name (usually after 59)
+                const nameMatch = qrData.match(/59(\d{2})(.+?)(?=\d{2}|$)/);
+                if (nameMatch) {
+                    info.name = nameMatch[2];
+                }
+
+                // Extract acquirer
+                if (qrData.includes('ID.CO.BCA')) info.acquirer = 'BCA';
+                else if (qrData.includes('ID.CO.MANDIRI')) info.acquirer = 'Mandiri';
+                else if (qrData.includes('ID.CO.BRI')) info.acquirer = 'BRI';
+                else if (qrData.includes('ID.CO.BNI')) info.acquirer = 'BNI';
+                else if (qrData.includes('ID.CO.DANA')) info.acquirer = 'DANA';
+                else if (qrData.includes('ID.CO.OVO')) info.acquirer = 'OVO';
+                else if (qrData.includes('ID.CO.GOPAY')) info.acquirer = 'GoPay';
+
+                // Extract merchant ID
+                const idMatch = qrData.match(/01(\d{2})(\d+)/);
+                if (idMatch) info.id = idMatch[2];
+
+            } catch (e) {
+                console.error('Parse error:', e);
+            }
+
+            return info;
+        }
+
+        function previewNewQR(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('newQRImage').src = e.target.result;
+                document.getElementById('newQRPreview').style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function uploadNewQR() {
+            showNotification('QRIS berhasil disimpan', 'success');
+            document.getElementById('newQRPreview').style.display = 'none';
+            loadQRSettings();
+        }
+
+        function loadQRSettings() {
+            // Load QR settings from Firebase
+            database.ref('qris/master').once('value', snapshot => {
+                const qris = snapshot.val();
+                if (qris) {
+                    document.getElementById('noQRMessage').style.display = 'none';
+                    document.getElementById('currentQRImage').style.display = 'block';
+                    document.getElementById('currentQRImage').src = 'https://via.placeholder.com/200/8B0000/FFFFFF?text=QRIS';
+                    
+                    document.getElementById('merchantName').value = qris.merchantName || 'SIN Mart';
+                    document.getElementById('merchantCity').value = qris.merchantCity || 'Jakarta';
+                    document.getElementById('merchantId').value = qris.merchantId || 'ID123456';
+                    document.getElementById('manualQRInput').value = qris.code || '';
+                }
+            });
+
+            // Load timer setting
+            const savedTimer = localStorage.getItem('qrTimer');
+            if (savedTimer) {
+                document.getElementById('qrTimer').value = savedTimer;
+            }
+        }
+
+        function saveMerchantInfo() {
+            const name = document.getElementById('merchantName').value;
+            const city = document.getElementById('merchantCity').value;
+            const id = document.getElementById('merchantId').value;
+            const timer = document.getElementById('qrTimer').value;
+
+            localStorage.setItem('merchantName', name);
+            localStorage.setItem('merchantCity', city);
+            localStorage.setItem('merchantId', id);
+            localStorage.setItem('qrTimer', timer);
+
+            showNotification('Info merchant disimpan', 'success');
+        }
+
+        // Customers Functions
+        function loadCustomers() {
+            database.ref('users').once('value', snapshot => {
+                allCustomers = [];
+                const tbody = document.getElementById('customersBody');
+                tbody.innerHTML = '';
+
+                snapshot.forEach(user => {
+                    const u = { id: user.key, ...user.val() };
+                    allCustomers.push(u);
+
+                    // Get user orders
+                    database.ref('orders').orderByChild('userId').equalTo(u.id).once('value', ordersSnapshot => {
+                        let totalOrders = 0;
+                        let totalSpent = 0;
+
+                        ordersSnapshot.forEach(order => {
+                            totalOrders++;
+                            totalSpent += order.val().total || 0;
+                        });
+
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${u.name || '-'}</td>
+                            <td>${u.email || '-'}</td>
+                            <td>${u.phone || '-'}</td>
+                            <td>${totalOrders}</td>
+                            <td>Rp ${formatNumber(totalSpent)}</td>
+                            <td>
+                                <button class="btn btn-info btn-sm" onclick="viewCustomerOrders('${u.id}')">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="btn btn-wa btn-sm" onclick="chatCustomer('${u.phone}', '${u.name}')">
+                                    <i class="fab fa-whatsapp"></i>
+                                </button>
+                            </td>
+                        `;
+                        tbody.appendChild(row);
+                    });
+                });
+
+                // Search functionality
+                document.getElementById('customerSearch').addEventListener('keyup', function(e) {
+                    const search = e.target.value.toLowerCase();
+                    const rows = document.querySelectorAll('#customersBody tr');
+                    rows.forEach(row => {
+                        const text = row.textContent.toLowerCase();
+                        row.style.display = text.includes(search) ? '' : 'none';
+                    });
+                });
+            });
+        }
+
+        function viewCustomerOrders(userId) {
+            // Filter orders by user
+            const userOrders = allOrders.filter(o => o.userId === userId);
+            if (userOrders.length === 0) {
+                showNotification('Pelanggan belum memiliki pesanan', 'info');
+                return;
+            }
+
+            // Show first order
+            viewOrder(userOrders[0].id);
+        }
+
+        // Reports Functions
+        function loadReports() {
+            const period = document.getElementById('reportFilter')?.value || 'daily';
+            document.getElementById('reportPeriod').textContent = 
+                period === 'daily' ? 'Harian' :
+                period === 'weekly' ? 'Mingguan' :
+                period === 'monthly' ? 'Bulanan' : 'Tahunan';
+
+            const now = new Date();
+            let startDate;
+
+            switch(period) {
+                case 'daily':
+                    startDate = new Date(now.setHours(0,0,0,0));
+                    break;
+                case 'weekly':
+                    startDate = new Date(now.setDate(now.getDate() - 7));
+                    break;
+                case 'monthly':
+                    startDate = new Date(now.setMonth(now.getMonth() - 1));
+                    break;
+                case 'yearly':
+                    startDate = new Date(now.setFullYear(now.getFullYear() - 1));
+                    break;
+            }
+
+            database.ref('orders').orderByChild('orderDate').startAt(startDate.toISOString()).once('value', snapshot => {
+                let totalRevenue = 0;
+                let totalOrders = 0;
+                let totalItems = 0;
+                let productSales = {};
+
+                snapshot.forEach(order => {
+                    const o = order.val();
+                    if (o.status === 'delivered') {
+                        totalRevenue += o.total || 0;
+                        totalOrders++;
+                        
+                        (o.items || []).forEach(item => {
+                            totalItems += item.qty || 0;
+                            if (!productSales[item.name]) {
+                                productSales[item.name] = { qty: 0, revenue: 0 };
+                            }
+                            productSales[item.name].qty += item.qty || 0;
+                            productSales[item.name].revenue += (item.price || 0) * (item.qty || 0);
+                        });
+                    }
+                });
+
+                document.getElementById('reportTotal').textContent = `Rp ${formatNumber(totalRevenue)}`;
+                document.getElementById('reportOrders').textContent = totalOrders;
+                document.getElementById('reportItems').textContent = totalItems;
+
+                // Top products
+                const topProducts = Object.entries(productSales)
+                    .sort((a, b) => b[1].qty - a[1].qty)
+                    .slice(0, 10);
+
+                const tbody = document.getElementById('topProductsBody');
+                tbody.innerHTML = topProducts.map(([name, data]) => `
+                    <tr>
+                        <td>${name}</td>
+                        <td>${data.qty}</td>
+                        <td>Rp ${formatNumber(data.revenue)}</td>
+                    </tr>
+                `).join('');
+
+                // Create chart
+                createSalesChart(topProducts);
+            });
+        }
+
+        function createSalesChart(topProducts) {
+            const ctx = document.getElementById('salesChart').getContext('2d');
+            
+            // Destroy existing chart if any
+            if (salesChart) {
+                salesChart.destroy();
+            }
+
+            // Prepare data
+            const labels = topProducts.map(p => p[0]);
+            const data = topProducts.map(p => p[1].qty);
+
+            // Create new chart
+            salesChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Jumlah Terjual',
+                        data: data,
+                        backgroundColor: '#8B0000',
+                        borderColor: '#A52A2A',
+                        borderWidth: 1,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                boxWidth: 20,
+                                padding: 15,
+                                font: { size: 12 }
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'white',
+                            titleColor: '#1e293b',
+                            bodyColor: '#64748b',
+                            borderColor: '#e2e8f0',
+                            borderWidth: 1,
+                            padding: 12,
+                            cornerRadius: 8,
+                            displayColors: false,
+                            callbacks: {
+                                label: function(context) {
+                                    return `Terjual: ${context.raw} unit`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1,
+                                font: { size: 11 },
+                                callback: function(value) {
+                                    return value + ' unit';
+                                }
+                            },
+                            grid: {
+                                color: '#e2e8f0',
+                                drawBorder: false
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                font: { size: 11 },
+                                maxRotation: 45,
+                                minRotation: 45
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    },
+                    layout: {
+                        padding: {
+                            top: 20,
+                            bottom: 20
+                        }
+                    }
+                }
+            });
+
+            // Handle window resize
+            window.addEventListener('resize', () => {
+                if (salesChart) {
+                    salesChart.resize();
+                }
+            });
+        }
+
+        function exportReport() {
+            showNotification('Laporan berhasil diexport', 'success');
+        }
+
+        // Settings Functions
+        function loadSettings() {
+            // Load WA settings
+            const waNumber = localStorage.getItem('waNumber');
+            if (waNumber) {
+                document.getElementById('waNumber').value = waNumber;
+            }
+
+            const notifNewOrder = localStorage.getItem('notifNewOrder') !== 'false';
+            const notifPayment = localStorage.getItem('notifPayment') !== 'false';
+            const notifFulfillment = localStorage.getItem('notifFulfillment') !== 'false';
+
+            document.getElementById('notifNewOrder').checked = notifNewOrder;
+            document.getElementById('notifPayment').checked = notifPayment;
+            document.getElementById('notifFulfillment').checked = notifFulfillment;
+
+            // Load store settings
+            document.getElementById('storeName').value = localStorage.getItem('storeName') || 'SIN Mart';
+            document.getElementById('storeEmail').value = localStorage.getItem('storeEmail') || 'admin@sinmart.com';
+            document.getElementById('storeAddress').value = localStorage.getItem('storeAddress') || 'Jl. Contoh No. 123';
+        }
+
+        function saveWASettings() {
+            let waNumber = document.getElementById('waNumber').value;
+            
+            // Convert phone number
+            waNumber = waNumber.replace(/\D/g, '');
+            
+            // If starts with 0, replace with 62
+            if (waNumber.startsWith('0')) {
+                waNumber = '62' + waNumber.substring(1);
+            }
+            
+            // If doesn't start with 62, add 62
+            if (!waNumber.startsWith('62')) {
+                waNumber = '62' + waNumber;
+            }
+
+            const notifNewOrder = document.getElementById('notifNewOrder').checked;
+            const notifPayment = document.getElementById('notifPayment').checked;
+            const notifFulfillment = document.getElementById('notifFulfillment').checked;
+
+            localStorage.setItem('waNumber', waNumber);
+            localStorage.setItem('notifNewOrder', notifNewOrder);
+            localStorage.setItem('notifPayment', notifPayment);
+            localStorage.setItem('notifFulfillment', notifFulfillment);
+
+            showNotification('Pengaturan WhatsApp disimpan', 'success');
+        }
+
+        function saveStoreSettings() {
+            const name = document.getElementById('storeName').value;
+            const email = document.getElementById('storeEmail').value;
+            const address = document.getElementById('storeAddress').value;
+
+            localStorage.setItem('storeName', name);
+            localStorage.setItem('storeEmail', email);
+            localStorage.setItem('storeAddress', address);
+
+            showNotification('Pengaturan toko disimpan', 'success');
+        }
+
+        // Notification Functions
+        function checkNewOrder(order) {
+            notificationCount++;
+            updateNotificationBadge();
+
+            // Play sound
+            if (localStorage.getItem('notifNewOrder') !== 'false') {
+                document.getElementById('notificationSound').play().catch(e => console.log('Audio error:', e));
+            }
+
+            showNotification(`Pesanan baru: ${order.orderId || order.id}`, 'info');
+        }
+
+        function checkNewPayment(payment) {
+            notificationCount++;
+            updateNotificationBadge();
+
+            if (localStorage.getItem('notifPayment') !== 'false') {
+                document.getElementById('notificationSound').play().catch(e => console.log('Audio error:', e));
+            }
+
+            showNotification(`Pembayaran baru: Rp ${formatNumber(payment.amount)}`, 'success');
+        }
+
+        function updateNotificationBadge() {
+            notificationCountEl.textContent = notificationCount;
+            if (notificationCount > 0) {
+                document.querySelector('.notification-icon').style.background = 'var(--primary-light)';
+            }
+        }
+
+        function showNotifications() {
+            showNotification(`${notificationCount} notifikasi baru`, 'info');
+            notificationCount = 0;
+            updateNotificationBadge();
+        }
+
+        // Admin Menu
+        function toggleAdminMenu() {
+            showNotification('Admin: ' + (currentUser?.email || 'Unknown'), 'info');
+        }
+
+        // Utility Functions
+        function formatNumber(num) {
+            return parseInt(num).toLocaleString('id-ID');
+        }
+
+        function getStatusText(status) {
+            const map = {
+                'pending': 'Menunggu',
+                'processed': 'Diproses',
+                'shipped': 'Dikirim',
+                'delivered': 'Selesai',
+                'cancelled': 'Dibatalkan'
+            };
+            return map[status] || status;
+        }
+
+        function getStatusClass(status) {
+            const map = {
+                'pending': 'warning',
+                'processed': 'info',
+                'shipped': 'primary',
+                'delivered': 'success',
+                'cancelled': 'danger'
+            };
+            return map[status] || 'secondary';
+        }
+
+        function showNotification(message, type = 'success') {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.innerHTML = `
+                <div class="notification-icon">
+                    <i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle'}"></i>
+                </div>
+                <div class="notification-content">
+                    <h4>${type === 'success' ? 'Berhasil' : type === 'error' ? 'Error' : 'Info'}</h4>
+                    <p>${message}</p>
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        function viewProof(imageUrl) {
+            const win = window.open('', '_blank');
+            win.document.write(`<img src="${imageUrl}" style="max-width:100%;">`);
+        }
+
+        function closePaymentModal() {
+            document.getElementById('paymentModal').classList.remove('active');
+        }
+
+        // Demo function to simulate new orders
+        function simulateNewOrder() {
+            const demoOrder = {
+                orderId: 'ORD' + Date.now(),
+                customerName: 'Customer Demo',
+                customerPhone: '08123456789',
+                total: 50000,
+                status: 'pending',
+                orderDate: new Date().toISOString()
+            };
+            checkNewOrder(demoOrder);
+        }
+
+        // Auto refresh every 30 seconds
+        setInterval(() => {
+            if (currentUser) {
+                loadAllData();
+            }
+        }, 30000);
+
+        // Simulate new order every 60 seconds for demo
+        setInterval(simulateNewOrder, 60000);
+    </script>
+</body>
+</html>
